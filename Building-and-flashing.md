@@ -2,30 +2,45 @@
 
 [Documentation](Home) · [PandaDesk](https://github.com/derDeno/PandaDesk)
 
+**Firmware 2.x** · [View the 1.x guide](https://github.com/derDeno/PandaDesk/wiki/Building-and-flashing/c0c5473731e5f6acc34e84497655a8168692ab36)
+
 Run the commands below from the firmware root (the directory containing
 `platformio.ini`). In the PandaDesk firmware repository, this is the repository root.
 Install PlatformIO with ESP-IDF support before building.
 
 ## Build and install over USB
 
-Connect PandaDesk by USB and run:
+Use the ESP32-C6-WROOM-1-N8 board with 8 MiB flash. **New boards and 1.x
+installations require USB.** Firmware 2 changes the partition table and has
+no 1.x OTA migration path. Record your settings before flashing.
+
+Download the [release image](https://github.com/derDeno/PandaDesk/releases).
+Writing it at `0x0` overwrites saved settings, including Wi-Fi, desk and MQTT.
+With esptool installed, substitute your version in the following command.
+
+```sh
+python -m esptool --chip esp32c6 write_flash 0x0 PandaDesk_firmware_v2.0.0.bin
+```
+
+Alternatively, build, check and upload from source using PlatformIO.
 
 ```sh
 pio run -e pandadesk-c6
-pio run -e pandadesk-c6 -t buildfs
+python tests/check_firmware.py
 pio run -e pandadesk-c6 -t upload
-pio run -e pandadesk-c6 -t uploadfs
 ```
 
-Both uploads are required for a first installation: the firmware and web UI are
-separate images. Continue with [first-time setup](Setup) afterward.
+PlatformIO writes the bootloader, partition table, initial OTA data and application
+at their respective offsets. This direct upload leaves the NVS region alone.
+For a clean start from 1.x, use the complete image above. Continue with
+[first-time setup](Setup).
 
 ## Update an existing installation
 
-Use [Settings → Firmware update](Web-UI#updates-restart-and-reset) to install
-application and filesystem `.bin` images separately. Keep power connected until
-the device restarts. Partition-layout changes require a USB/UART installation
-as described below.
+For 2.x, use [Settings → Firmware update](Web-UI#updates-restart-and-reset).
+Select the same `PandaDesk_firmware_v<version>.bin` used for USB, from the release
+or from `.pio/build/pandadesk-c6/`. Keep power connected through the restart.
+The raw `firmware.bin` is an intermediate build file and cannot be uploaded here.
 
 ## Flash layout and builds
 
@@ -39,20 +54,17 @@ the board, flash size, and partition layout.
 | NVS | `0x9000` | 24 KiB |
 | OTA metadata | `0xF000` | 8 KiB |
 | PHY initialization | `0x11000` | 4 KiB |
-| App / OTA slot 0 | `0x20000` | 3 MiB |
-| App / OTA slot 1 | `0x320000` | 3 MiB |
-| LittleFS web UI | `0x620000` | 1,664 KiB |
+| App / OTA slot 0 | `0x20000` | 3,904 KiB |
+| App / OTA slot 1 | `0x3F0000` | 3,904 KiB |
 | Coredump | `0x7C0000` | 256 KiB |
 
-The final partition ends at `0x800000` (8 MiB). Firmware OTA has two app
-slots; the web UI currently uses one LittleFS partition.
+The final partition ends at `0x800000`. Each slot contains the complete
+application, with the web UI, portal and favicon embedded. `tests/check_firmware.py`
+verifies the flash layout, OTA payload, version and embedded assets in the final file.
+After building, run `python tests/check_http.py` with clang++ installed to exercise
+the OTA and portal handlers with simulated HTTP requests and flash writes.
 
-From the `firmware` directory, build firmware with `pio run -e pandadesk-c6`
-and the filesystem image with `pio run -e pandadesk-c6 -t buildfs`.
-Upload firmware with `pio run -e pandadesk-c6 -t upload`, then upload the web
-files separately with `pio run -e pandadesk-c6 -t uploadfs`. A firmware upload
-alone does not upload the web UI. Both filesystem build and upload derive the
-size and offset from `partitions.csv`.
+## Protocol captures
 
 For Jiecang protocol captures, build `pio run -e pandadesk-c6-trace` and upload
 that environment, then use `pio device monitor -b 115200`. This diagnostic
@@ -64,18 +76,6 @@ meaning to undocumented messages. USB provides logs, not a command shell;
 the existing movement commands use HTTP/MQTT. Restore the normal build after
 capturing because serial logging can affect UART timing.
 
-At boot and after a web UI update, the firmware mounts only the `littlefs`
-partition with type `data/littlefs` at `/webui`. The serial log reports its
-actual offset and size (expected: `0x00620000` and `0x001a0000`). Mount failures
-are logged without automatically formatting the partition.
-After both builds, run `python tests/check_webui_partition.py <path-to-mklittlefs>`
-to check the generated partition table, image size, and packed web files.
-
 For an existing checkout with a generated `sdkconfig.pandadesk-c6`, select
 8 MB flash using `pio run -e pandadesk-c6 -t menuconfig`; defaults only apply
 to settings that are not already saved.
-
-When migrating a board from the old 4 MB layout, flash the bootloader,
-partition table, firmware, and newly built LittleFS image over USB/UART.
-An application-only OTA update does not install the new partition layout.
-Use this layout on the N8 hardware with 8 MB flash.

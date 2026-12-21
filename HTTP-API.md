@@ -2,11 +2,13 @@
 
 [Documentation](Home) · [PandaDesk](https://github.com/derDeno/PandaDesk)
 
+**Firmware 2.x** · [View the 1.x guide](https://github.com/derDeno/PandaDesk/wiki/HTTP-API/c0c5473731e5f6acc34e84497655a8168692ab36)
+
 PandaDesk exposes a local HTTP API for reading desk status and controlling a
 configured desk. Use the device's IP address or automatic mDNS hostname as the
 base URL, for example `http://192.168.1.42`.
 
-This reference covers status, device logs and desk-control endpoints. Responses
+Firmware 2 retains the `/api/v1` paths for desk commands and integrations. Responses
 below are examples; fields and available
 capabilities depend on the firmware and selected desk profile.
 
@@ -59,8 +61,7 @@ No body.
     null
   ],
   "sequence": 1,
-  "firmware_version": "0.1.0",
-  "filesystem_version": "0.1.0"
+  "firmware_version": "2.0.0"
 }
 ```
 
@@ -70,8 +71,8 @@ No body.
 
 Returns an on-demand JSON diagnostic snapshot with `Cache-Control: no-store`.
 The Info page requests it when Device information opens or Refresh is selected.
-It creates no background task or additional periodic poll. Firmware/filesystem
-versions, uptime, network and MQTT details remain available in `/api/v1/state`.
+It creates no background task or additional periodic poll. The firmware
+version, uptime, network and MQTT details remain available in `/api/v1/state`.
 
 | Fields | Meaning |
 | --- | --- |
@@ -79,7 +80,7 @@ versions, uptime, network and MQTT details remain available in `/api/v1/state`.
 | `pcb_revision` | PCB revision string, currently `v1.0`; set by `kPcbRevision` in [`src/api.cpp`](https://github.com/derDeno/PandaDesk/blob/main/src/api.cpp) |
 | `flash_bytes` | Detected flash capacity, or null if unavailable |
 | `project`, `sdk_version`, `build_date`, `build_time`, `elf_sha256` | Application and build metadata; build date/time may be empty if omitted by the build |
-| `firmware_partition`, `firmware_partition_bytes`, `webui_partition_bytes` | Running OTA slot label and partition capacities; unavailable sizes are null |
+| `firmware_partition`, `firmware_partition_bytes` | Running OTA slot label and capacity in bytes, or null if unavailable |
 | `reset_reason` | ESP-IDF `esp_reset_reason_t` value |
 | `heap_free_bytes`, `heap_min_free_bytes`, `heap_largest_block_bytes` | Current free heap, minimum free heap and largest free allocation for 8-bit capable memory |
 | `task_count`, `log_capacity_bytes` | Current FreeRTOS task count and retained log buffer capacity |
@@ -223,3 +224,27 @@ preset is an integer from 1 to 4. operation is recall or save. Save overwrites t
 ```
 
 height_cm must have one decimal and be within the saved limits. Out-of-range requests return 400 with height_out_of_range. A reported child lock returns 409 with child_locked. Target-height control is unavailable for Loctek/FlexiSpot and JCHT35K72C.
+
+## Wi-Fi setup
+
+During setup only `GET /api/v1/settings/wifi/scan` and `POST /api/v1/settings/wifi`
+are available. A scan returns up to 20 entries with `ssid`, `rssi` and `locked`.
+Submit JSON such as `{"ssid":"Home","password":"example-pass"}`. In the portal,
+PandaDesk tests the credentials before saving. A failed trial returns HTTP 400
+with `wifi_connection_failed` and leaves saved credentials unchanged. A successful
+save returns HTTP 202 and schedules a restart. In station mode, saving Wi-Fi
+settings restarts the board directly.
+
+## Firmware and web UI update
+
+On a board already running 2.x, send the complete release binary as the request
+body to `POST /api/v1/update/firmware`. Use `application/octet-stream`.
+
+```sh
+curl -H "Content-Type: application/octet-stream" --data-binary @PandaDesk_firmware_v2.0.0.bin \
+  http://pandadesk.local/api/v1/update/firmware
+```
+
+HTTP 202 with `{"installed":true,"rebooting":true}` confirms installation.
+After restart, read `firmware_version` from `GET /api/v1/state`. Invalid images
+and incorrect project identifiers are rejected before boot selection.

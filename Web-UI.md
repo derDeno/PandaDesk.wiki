@@ -2,6 +2,8 @@
 
 [Documentation](Home) · [PandaDesk](https://github.com/derDeno/PandaDesk)
 
+**Firmware 2.x** · [View the 1.x guide](https://github.com/derDeno/PandaDesk/wiki/Web-UI/c0c5473731e5f6acc34e84497655a8168692ab36)
+
 ## Open the web UI
 
 On the same network as PandaDesk, open `http://pandadesk.local`, its automatic
@@ -35,17 +37,16 @@ lock/unlock action refreshes it. See [protocol details](Firmware-architecture#ji
 | Desk settings | Choose profile/model and height limits; restart to apply the desk profile. |
 | Wi-Fi setup | Save the network name/password and reboot onto that network. |
 | Home Assistant / MQTT | Enable MQTT and enter broker connection details; see [integrations](Home-Assistant-and-MQTT). |
-| Firmware update | Upload firmware or web UI filesystem images separately. |
+| Firmware update | Install the complete 2.x image, including the web UI. |
 | Reset | Erase saved settings and return to first-time setup. |
 
 ## Updates, restart, and reset
 
-In **Settings → Firmware update**, choose an application `.bin` under **Firmware
-file** and select **Upload and install**. For a web UI update, choose the
-LittleFS `.bin` under **Filesystem file** and select **Upload filesystem**.
-Keep the board powered until it restarts. Use images built for PandaDesk's
-current flash layout; see [building and flashing](Building-and-flashing) for image and
-partition details.
+For a [USB installation or upgrade from 1.x](Building-and-flashing), use the
+complete release image. Once running 2.x, open **Settings → Firmware update**,
+choose `PandaDesk_firmware_v<version>.bin` under **Firmware file** and select
+**Upload and install**. Keep the board powered during upload, verification and
+restart. The application and UI switch together. Check **Info** after reload.
 
 **Restart device** reboots without erasing settings. **Reset device** opens a
 confirmation dialog and deletes saved Wi-Fi, device, LED, and MQTT settings;
@@ -55,18 +56,17 @@ after confirming, repeat [setup](Setup).
 
 The **Info** tab sits between Home and Settings and contains two expandable cards.
 Device information opens by default and shows hardware and PCB revision,
-firmware/filesystem versions, free/minimum heap, reset reason, uptime, network
+the firmware version, free/minimum heap, reset reason, uptime, network
 and MQTT details. PCB revision is set by `kPcbRevision` in `src/api.cpp`, currently
 `v1.0`. Wi-Fi signal uses a friendly strength label followed by dBm in brackets.
 Opening this card or selecting Refresh loads a new snapshot from
 `/api/v1/info` and `/api/v1/state`; hardware diagnostics have no background poll.
 Home focuses on desk status, saved presets and movement controls.
 On page load, the browser checks the [latest GitHub release](https://github.com/derDeno/PandaDesk/releases/latest)
-once. Newer uploaded `PandaDesk_firmware_v<version>.bin` and
-`PandaDesk_filesystem_v<version>.bin` assets show green Update available badges
-beside their respective installed versions and a dismissible green toast. Both
-link to the release page. Firmware and filesystem versions are compared separately,
-using numeric major/minor/patch values. Drafts, prereleases, missing or incomplete
+once. A newer stable release with an uploaded `PandaDesk_firmware_v<version>.bin`
+matching the release tag shows an update badge and a dismissible notice.
+Both link to the release. The browser compares numeric major/minor/patch values.
+Drafts, prereleases, missing or incomplete
 assets and unknown installed versions do not trigger a notice. Offline, timeout
 and GitHub rate-limit failures leave indicators hidden until reload. The check runs
 in the browser; it adds no device task or flash writes and does not download images.
@@ -98,6 +98,7 @@ clang++ -std=c++17 -Iinclude tests/log_buffer_test.cpp -o log_buffer_test.exe
 ./log_buffer_test.exe
 node tests/check_webui.js
 node tests/check_updates.js
+node tests/check_portal.js
 ```
 
 ## Status LED and device status
@@ -109,7 +110,7 @@ It stays steady once local Wi-Fi is connected and the desk has reported a height
 Desk detection uses the received height since boot; it does not detect unplugging
 a previously detected desk that may also be legitimately asleep.
 
-Info holds network information, firmware/filesystem versions and uptime from
+Info holds network information, the firmware version and uptime from
 `/api/v1/state`; opening Device information or selecting Refresh updates them.
 Desk status, controls and Home Assistant / MQTT status update automatically every three seconds.
 The MQTT section shows "Not configured yet" until connected, then displays the broker,

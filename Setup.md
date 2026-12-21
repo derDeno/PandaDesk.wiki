@@ -2,6 +2,8 @@
 
 [Documentation](Home) · [PandaDesk](https://github.com/derDeno/PandaDesk)
 
+**Firmware 2.x** · [View the 1.x guide](https://github.com/derDeno/PandaDesk/wiki/Setup/c0c5473731e5f6acc34e84497655a8168692ab36)
+
 ## Before you start
 
 Check [hardware compatibility, wiring, and voltage limits](Hardware-and-compatibility) for your
@@ -10,18 +12,18 @@ For inline operation, connect the handset to **IN** and the controller to **OUT*
 a supported accessory-port installation uses **OUT** only. PandaDesk must remain
 powered for an inline handset to work. Use USB-C if desk power is unknown or insufficient.
 
-If the board has not been flashed yet, install both the firmware and web UI using
-the [build and flashing guide](Building-and-flashing#build-and-install-over-usb).
+Install [firmware 2 over USB](Building-and-flashing#build-and-install-over-usb)
+on new boards and when upgrading from 1.x. The image includes the entire web UI.
 
 ## Connect to Wi-Fi
 
 1. Power PandaDesk and join its open **PandaDesk-XXXX** Wi-Fi network.
-2. Open the sign-in/setup window offered by your phone or computer. If it does
-   not appear, open the access point's gateway address in a browser using HTTP;
-   the USB serial log also prints the exact portal URL.
-3. Go to **Settings → Wi-Fi setup**, enter your network name and password, and
-   select **Save and reboot**. A blank password selects an open network; saved
-   passwords are never displayed, so enter the password again when saving.
+2. Open the sign-in window or visit `http://192.168.4.1/`. Use a trusted
+   location for setup. The temporary network is open and the portal uses HTTP.
+3. Select **Scan for networks** and choose your 2.4 GHz network, or enter its
+   name manually. Enter the password, leaving it blank for an open network.
+   Choose **Connect and save**. PandaDesk checks the connection before writing
+   the credentials and restarting. If it fails, check your details and retry.
 4. Reconnect your phone or computer to the same local network as PandaDesk.
 5. Open `http://pandadesk.local`. If that name is taken, use
    `http://pandadesk-xxxx.local` with your board's four-digit suffix, or find its
@@ -50,8 +52,9 @@ or [Home Assistant / MQTT](Home-Assistant-and-MQTT).
   name and DHCP name are automatic and appear under **Settings → Device settings**.
 - If controls remain disabled, check the selected profile/model, restart after
   changing desk settings, and check desk power and cabling.
-- If no web UI loads after flashing, upload the filesystem image too. A firmware
-  upload alone does not include the browser interface.
+- If the sign-in window stays closed, stay connected to **PandaDesk-XXXX**
+  even when warned about missing internet access. Open `http://192.168.4.1/`
+  directly. If scanning is busy during a retry, enter the SSID manually.
 
 ## Setup access point and captive portal
 
@@ -75,23 +78,29 @@ hostname but cannot force the controller's display name.
 
 Without saved Wi-Fi credentials, or when connecting/reconnecting times out,
 PandaDesk opens the `PandaDesk-XXXX` setup network. DHCP advertises the AP itself
-as DNS server. Its DNS server answers IPv4 lookups with the AP address, and HTTP
-connectivity probes (such as Android `/generate_204`, Apple `/hotspot-detect.html`,
-and Windows `/connecttest.txt`) redirect to the web UI at the AP's root URL.
-The same portal runs when an existing station connection falls back to AP mode.
-DNS listens only on the AP address; station-mode HTTP routing stays unchanged.
+as DNS server. IPv4 lookups resolve to the AP address with a zero TTL.
+Foreign hosts and connectivity checks such as Android `/generate_204` and
+Windows `/connecttest.txt` redirect to the AP root. Apple probes receive HTML
+with a refresh and a link. The dedicated setup page needs no internet access.
+
+Only network scanning and Wi-Fi setup are available through the portal.
+Normal desk controls and firmware updates return after joining the LAN.
+During a fallback PandaDesk keeps retrying the saved network between setup
+operations. On recovery it stops captive DNS and the AP automatically.
 
 After connecting, clients with captive-portal detection enabled should open
 the setup window or show a "Sign in to Wi-Fi" notification. Automatic opening
 depends on the client's OS and settings; HTTPS requests cannot be redirected.
 The serial log reports the portal URL and DNS startup failures.
 
-Host checks (C++17 compiler required), from the firmware repository root:
+Host checks (clang++, Python and Node.js required), from the firmware repository root:
 
 ```sh
 clang++ -std=c++17 -Iinclude tests/captive_dns_test.cpp -o captive_dns_test.exe
 ./captive_dns_test.exe
 python tests/check_hostname.py
+python tests/check_wifi_reconnect.py
+node tests/check_portal.js
 ```
 
 Hardware check: forget the setup network on Android, iOS and Windows, reconnect,
