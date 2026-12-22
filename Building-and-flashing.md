@@ -10,16 +10,17 @@ Install PlatformIO with ESP-IDF support before building.
 
 ## Build and install over USB
 
-Use the ESP32-C6-WROOM-1-N8 board with 8 MiB flash. **New boards and 1.x
-installations require USB.** Firmware 2 changes the partition table and has
-no 1.x OTA migration path. Record your settings before flashing.
+Use the ESP32-C6-WROOM-1-N8 board with 8 MiB flash. Use USB for new boards,
+upgrades from 1.x, and upgrades from firmware with the combined USB/OTA updater.
+Firmware 2 changes the 1.x partition table. Record your settings before flashing.
 
-Download the [release image](https://github.com/derDeno/PandaDesk/releases).
+Download `pandadesk-v<version>-full.bin` from the
+[release assets](https://github.com/derDeno/PandaDesk/releases).
 Writing it at `0x0` overwrites saved settings, including Wi-Fi, desk and MQTT.
 With esptool installed, substitute your version in the following command.
 
 ```sh
-python -m esptool --chip esp32c6 write_flash 0x0 PandaDesk_firmware_v2.0.0.bin
+python -m esptool --chip esp32c6 write_flash 0x0 pandadesk-v2.0.0-full.bin
 ```
 
 Alternatively, build, check and upload from source using PlatformIO.
@@ -32,15 +33,19 @@ pio run -e pandadesk-c6 -t upload
 
 PlatformIO writes the bootloader, partition table, initial OTA data and application
 at their respective offsets. This direct upload leaves the NVS region alone.
-For a clean start from 1.x, use the complete image above. Continue with
+For a clean start from 1.x, use the full image above. Continue with
 [first-time setup](Setup).
 
 ## Update an existing installation
 
-For 2.x, use [Settings → Firmware update](Web-UI#updates-restart-and-reset).
-Select the same `PandaDesk_firmware_v<version>.bin` used for USB, from the release
-or from `.pio/build/pandadesk-c6/`. Keep power connected through the restart.
-The raw `firmware.bin` is an intermediate build file and cannot be uploaded here.
+Once firmware with the app-only updater is running, open
+[Settings → Firmware update](Web-UI#updates-restart-and-reset) and select
+`pandadesk-v<version>-ota.bin`. OTA updates replace the application and its
+embedded web UI while preserving saved settings. Keep power connected through
+the restart.
+
+Both versioned files are available in the release assets or, after a local
+build, in `.pio/build/pandadesk-c6/`.
 
 ## Flash layout and builds
 
@@ -60,7 +65,8 @@ the board, flash size, and partition layout.
 
 The final partition ends at `0x800000`. Each slot contains the complete
 application, with the web UI, portal and favicon embedded. `tests/check_firmware.py`
-verifies the flash layout, OTA payload, version and embedded assets in the final file.
+verifies the full image's flash layout and checks the application, version and
+embedded assets against the OTA file.
 After building, run `python tests/check_http.py` with clang++ installed to exercise
 the OTA and portal handlers with simulated HTTP requests and flash writes.
 

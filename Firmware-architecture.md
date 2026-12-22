@@ -8,17 +8,19 @@ Run build and host-check commands from the firmware root, which contains `platfo
 
 ## Firmware architecture
 
+PandaDesk uses [PandaCore](https://components.espressif.com/components/derdeno/pandacore/versions/0.9.0),
+our shared ESP-IDF component, for HTTP, Wi-Fi station connections, OTA, MQTT and storage.
+
 Firmware 2 uses one version from `version.txt`. PlatformIO runs `pack.py` to
 gzip `web/index.html`, `web/portal.html` and `web/favicon.svg` into arrays
 linked into the application. The HTTP server serves the compressed bytes
 from flash. The setup AP serves only the portal, icon and Wi-Fi setup API.
 
-The build combines bootloader, partition table, OTA metadata and application
-into the [USB and OTA image](Building-and-flashing). On OTA the server skips
-the USB prefix, checks the application descriptor at the start of the payload
-at `0x20000` and streams the application into the inactive slot. ESP-IDF
-validates it before boot selection. NVS, the partition table and the bootloader
-remain in place. The UI and application always switch together.
+The [USB full image](Building-and-flashing#build-and-install-over-usb) includes the
+bootloader, partition table, initial OTA data and application. The OTA file
+contains the application with its embedded UI. The updater checks the app
+descriptor and streams the application into the inactive slot. ESP-IDF validates
+it before boot selection. OTA preserves NVS, the partition table and the bootloader.
 
 ### Jiecang RJ12 saved presets
 

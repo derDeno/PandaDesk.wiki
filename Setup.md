@@ -12,8 +12,9 @@ For inline operation, connect the handset to **IN** and the controller to **OUT*
 a supported accessory-port installation uses **OUT** only. PandaDesk must remain
 powered for an inline handset to work. Use USB-C if desk power is unknown or insufficient.
 
-Install [firmware 2 over USB](Building-and-flashing#build-and-install-over-usb)
-on new boards and when upgrading from 1.x. The image includes the entire web UI.
+Use the [full USB image](Building-and-flashing#build-and-install-over-usb) for new
+boards, upgrades from 1.x, and switches from the combined-image updater. The
+application includes the entire web UI.
 
 ## Connect to Wi-Fi
 

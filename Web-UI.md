@@ -37,16 +37,17 @@ lock/unlock action refreshes it. See [protocol details](Firmware-architecture#ji
 | Desk settings | Choose profile/model and height limits; restart to apply the desk profile. |
 | Wi-Fi setup | Save the network name/password and reboot onto that network. |
 | Home Assistant / MQTT | Enable MQTT and enter broker connection details; see [integrations](Home-Assistant-and-MQTT). |
-| Firmware update | Install the complete 2.x image, including the web UI. |
+| Firmware update | Install the app-only OTA image, including the web UI. |
 | Reset | Erase saved settings and return to first-time setup. |
 
 ## Updates, restart, and reset
 
-For a [USB installation or upgrade from 1.x](Building-and-flashing), use the
-complete release image. Once running 2.x, open **Settings → Firmware update**,
-choose `PandaDesk_firmware_v<version>.bin` under **Firmware file** and select
-**Upload and install**. Keep the board powered during upload, verification and
-restart. The application and UI switch together. Check **Info** after reload.
+For a new board, an upgrade from 1.x, or a switch from the combined-image updater,
+[install the full image over USB](Building-and-flashing#build-and-install-over-usb).
+Once the app-only updater is installed, open **Settings → Firmware update**, choose
+`pandadesk-v<version>-ota.bin` under **OTA file**, and select **Upload and install**.
+Keep the board powered during upload, verification and restart. The application
+and UI switch together. Check **Info** after reload.
 
 **Restart device** reboots without erasing settings. **Reset device** opens a
 confirmation dialog and deletes saved Wi-Fi, device, LED, and MQTT settings;
@@ -63,7 +64,7 @@ Opening this card or selecting Refresh loads a new snapshot from
 `/api/v1/info` and `/api/v1/state`; hardware diagnostics have no background poll.
 Home focuses on desk status, saved presets and movement controls.
 On page load, the browser checks the [latest GitHub release](https://github.com/derDeno/PandaDesk/releases/latest)
-once. A newer stable release with an uploaded `PandaDesk_firmware_v<version>.bin`
+once. A newer stable release with an uploaded `pandadesk-v<version>-ota.bin`
 matching the release tag shows an update badge and a dismissible notice.
 Both link to the release. The browser compares numeric major/minor/patch values.
 Drafts, prereleases, missing or incomplete

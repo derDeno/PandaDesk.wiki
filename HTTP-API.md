@@ -237,11 +237,12 @@ settings restarts the board directly.
 
 ## Firmware and web UI update
 
-On a board already running 2.x, send the complete release binary as the request
-body to `POST /api/v1/update/firmware`. Use `application/octet-stream`.
+On a board with the app-only updater, send the OTA release binary as the request
+body to `POST /api/v1/update/firmware`. Use `application/octet-stream`. The update
+writes the application and its embedded web UI to the inactive OTA slot.
 
 ```sh
-curl -H "Content-Type: application/octet-stream" --data-binary @PandaDesk_firmware_v2.0.0.bin \
+curl -H "Content-Type: application/octet-stream" --data-binary @pandadesk-v2.0.0-ota.bin \
   http://pandadesk.local/api/v1/update/firmware
 ```
 

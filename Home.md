@@ -2,10 +2,11 @@
 
 [PandaDesk overview](https://github.com/derDeno/PandaDesk)
 
-**Firmware 2.0** combines the web UI and firmware in one image for USB and OTA.
-Check the [release version](https://github.com/derDeno/PandaDesk/releases) before installing.
-Upgrading from 1.x requires [USB installation](Building-and-flashing). Flashing
-the complete image clears saved settings. Record them first.
+**Firmware 2.0** embeds the web UI in the application and ships two files per release.
+The full image is for [USB installation](Building-and-flashing#build-and-install-over-usb).
+The app-only image is for [Web UI updates](Web-UI#updates-restart-and-reset).
+Use USB to upgrade from 1.x or switch from a combined-image updater. Flashing
+the full image clears saved settings. Record them first.
 
 Start with [setup](Setup) if this is your first PandaDesk installation.
 
