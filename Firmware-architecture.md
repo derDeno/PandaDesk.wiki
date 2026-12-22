@@ -2,8 +2,6 @@
 
 [Documentation](Home) · [PandaDesk](https://github.com/derDeno/PandaDesk)
 
-**Firmware 2.x** · [View the 1.x guide](https://github.com/derDeno/PandaDesk/wiki/Firmware-architecture/c0c5473731e5f6acc34e84497655a8168692ab36)
-
 Run build and host-check commands from the firmware root, which contains `platformio.ini`.
 
 ## Firmware architecture
@@ -11,12 +9,12 @@ Run build and host-check commands from the firmware root, which contains `platfo
 PandaDesk uses [PandaCore](https://components.espressif.com/components/derdeno/pandacore/versions/0.9.0),
 our shared ESP-IDF component, for HTTP, Wi-Fi station connections, OTA, MQTT and storage.
 
-Firmware 2 uses one version from `version.txt`. PlatformIO runs `pack.py` to
+The build reads the version from `version.txt`. PlatformIO runs `pack.py` to
 gzip `web/index.html`, `web/portal.html` and `web/favicon.svg` into arrays
 linked into the application. The HTTP server serves the compressed bytes
 from flash. The setup AP serves only the portal, icon and Wi-Fi setup API.
 
-The [USB full image](Building-and-flashing#build-and-install-over-usb) includes the
+The [USB full image](Building-and-flashing) includes the
 bootloader, partition table, initial OTA data and application. The OTA file
 contains the application with its embedded UI. The updater checks the app
 descriptor and streams the application into the inactive slot. ESP-IDF validates
@@ -106,11 +104,8 @@ Wi-Fi driver (23), system events (20), and system timer (22) above the desk task
 Transport initialization remains at priority 6. This follows Espressif's
 [task-priority guidance](https://docs.espressif.com/projects/esp-idf/en/stable/esp32c6/api-guides/performance/speed.html#choosing-task-priorities-of-the-application).
 
-`CONFIG_FREERTOS_HZ=1000` gives a 1 ms tick. At the previous 100 Hz, Loctek's
-4 ms handset reply wait rounded down to zero ticks; a compile-time assertion
-now rejects that configuration. For an existing generated `sdkconfig.*`, select
-1000 Hz under Component config > FreeRTOS > Kernel in `pio run -e pandadesk-c6
--t menuconfig`; saved values override `sdkconfig.defaults`.
+`CONFIG_FREERTOS_HZ=1000` gives a 1 ms tick. A compile-time assertion checks
+that Loctek's 4 ms handset reply window spans at least one tick.
 
 These settings improve scheduling but do not guarantee an end-to-end deadline.
 The 1 kHz tick adds scheduling overhead. Wi-Fi/system interrupts, UART/protocol

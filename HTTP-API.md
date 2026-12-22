@@ -2,15 +2,12 @@
 
 [Documentation](Home) · [PandaDesk](https://github.com/derDeno/PandaDesk)
 
-**Firmware 2.x** · [View the 1.x guide](https://github.com/derDeno/PandaDesk/wiki/HTTP-API/c0c5473731e5f6acc34e84497655a8168692ab36)
-
 PandaDesk exposes a local HTTP API for reading desk status and controlling a
 configured desk. Use the device's IP address or automatic mDNS hostname as the
 base URL, for example `http://192.168.1.42`.
 
-Firmware 2 retains the `/api/v1` paths for desk commands and integrations. Responses
-below are examples; fields and available
-capabilities depend on the firmware and selected desk profile.
+The API uses the `/api/v1` prefix. The responses below are examples. Available
+controls depend on your desk profile and its reported capabilities.
 
 ## Quick start
 
@@ -237,14 +234,9 @@ settings restarts the board directly.
 
 ## Firmware and web UI update
 
-On a board with the app-only updater, send the OTA release binary as the request
-body to `POST /api/v1/update/firmware`. Use `application/octet-stream`. The update
-writes the application and its embedded web UI to the inactive OTA slot.
-
-```sh
-curl -H "Content-Type: application/octet-stream" --data-binary @pandadesk-v2.0.0-ota.bin \
-  http://pandadesk.local/api/v1/update/firmware
-```
+The [web interface](Web-UI#updates-restart-and-reset) uploads the OTA image
+to `POST /api/v1/update/firmware` as `application/octet-stream`. The update
+writes the application and its embedded web interface to the inactive OTA slot.
 
 HTTP 202 with `{"installed":true,"rebooting":true}` confirms installation.
 After restart, read `firmware_version` from `GET /api/v1/state`. Invalid images
